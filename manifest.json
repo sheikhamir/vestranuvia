@@ -1,0 +1,31 @@
+{
+    "name": "VestraNuvia - Trading Signals",
+    "short_name": "VestraNuvia",
+    "description": "Real-time crypto trading signals and alerts",
+    "start_url": "/app.html",
+    "display": "standalone",
+    "background_color": "#1a1a2e",
+    "theme_color": "#1a2332",
+    "orientation": "portrait",
+    "icons": [
+        {
+            "src": "/public/img/vn-symbol.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/public/img/vn-full-logo.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        }
+    ],
+    "categories": [
+        "finance",
+        "business"
+    ],
+    "screenshots": [],
+    "scope": "/",
+    "id": "com.vestranuvia.app"
+}

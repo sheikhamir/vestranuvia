@@ -1,0 +1,335 @@
+/* Subscription Page Styles */
+
+.subscription-page {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f1419 0%, #1a1f2e 100%);
+    padding: 2rem 1rem;
+    padding-top: 6rem;
+    /* Account for navbar */
+}
+
+.subscription-container {
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+/* Header Section */
+.subscription-header {
+    text-align: center;
+    margin-bottom: 3rem;
+}
+
+.subscription-title {
+    font-size: 3rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 0.5rem;
+}
+
+.subscription-subtitle {
+    font-size: 1.25rem;
+    color: #8b92a7;
+    margin-bottom: 2rem;
+}
+
+/* Billing Toggle */
+.billing-toggle {
+    display: inline-flex;
+    gap: 0.5rem;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 0.5rem;
+    border-radius: 8px;
+    margin-top: 1.5rem;
+}
+
+.billing-option {
+    padding: 0.75rem 1.5rem;
+    border: none;
+    background: transparent;
+    color: #8b92a7;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.billing-option:hover {
+    color: #ffffff;
+}
+
+.billing-option.active {
+    background: rgba(74, 144, 226, 0.2);
+    color: #4a90e2;
+}
+
+.savings-badge {
+    background: #10b981;
+    color: #ffffff;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+/* Pricing Grid */
+.pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 2rem;
+    margin-top: 3rem;
+}
+
+/* Pricing Card */
+.pricing-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 2rem;
+    position: relative;
+    transition: all 0.3s ease;
+}
+
+.pricing-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(74, 144, 226, 0.3);
+    box-shadow: 0 10px 30px rgba(74, 144, 226, 0.2);
+}
+
+.pricing-card.featured {
+    border-color: #4a90e2;
+    background: rgba(74, 144, 226, 0.05);
+}
+
+.pricing-card.premium {
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.05);
+}
+
+/* Popular Badge */
+.popular-badge {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+    color: #ffffff;
+    padding: 0.5rem 1.5rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+/* Card Header */
+.card-header {
+    margin-bottom: 1.5rem;
+}
+
+.plan-name {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 0.5rem;
+}
+
+.plan-description {
+    font-size: 0.95rem;
+    color: #8b92a7;
+}
+
+/* Card Pricing */
+.card-pricing {
+    margin-bottom: 1.5rem;
+}
+
+.price-display {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
+.price-current {
+    font-size: 3rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.price-original {
+    font-size: 1.5rem;
+    color: #8b92a7;
+    text-decoration: line-through;
+}
+
+.price-period {
+    font-size: 1rem;
+    color: #8b92a7;
+}
+
+/* Upgrade Button */
+.upgrade-btn {
+    width: 100%;
+    padding: 1rem;
+    background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+    border: none;
+    border-radius: 8px;
+    color: #ffffff;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-bottom: 2rem;
+}
+
+.upgrade-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(74, 144, 226, 0.4);
+}
+
+.upgrade-btn.premium-btn {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+
+.upgrade-btn.premium-btn:hover {
+    box-shadow: 0 5px 15px rgba(16, 185, 129, 0.4);
+}
+
+/* Features List */
+.features-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.feature-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: #e5e7eb;
+    font-size: 0.95rem;
+}
+
+.feature-item i {
+    color: #4a90e2;
+    font-size: 0.9rem;
+    width: 16px;
+    text-align: center;
+}
+
+.feature-item.new-feature {
+    padding: 0.75rem;
+    background: rgba(74, 144, 226, 0.1);
+    border-radius: 6px;
+    border: 1px solid rgba(74, 144, 226, 0.3);
+}
+
+.feature-item.new-feature i {
+    color: #4a90e2;
+}
+
+.feature-item strong {
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* Feature Badges */
+.feature-badge {
+    margin-left: auto;
+    padding: 0.25rem 0.75rem;
+    background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+    color: #ffffff;
+    border-radius: 12px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.feature-badge.premium {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+
+.period-label {
+    margin-left: auto;
+    padding: 0.2rem 0.5rem;
+    background: rgba(139, 146, 167, 0.2);
+    color: #8b92a7;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.period-label.premium {
+    background: rgba(16, 185, 129, 0.2);
+    color: #10b981;
+}
+
+.read-only {
+    margin-left: auto;
+    padding: 0.2rem 0.5rem;
+    background: rgba(139, 146, 167, 0.2);
+    color: #8b92a7;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.read-write {
+    margin-left: auto;
+    padding: 0.2rem 0.5rem;
+    background: rgba(16, 185, 129, 0.2);
+    color: #10b981;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .pricing-grid {
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .subscription-page {
+        padding-top: 5rem;
+    }
+
+    .subscription-title {
+        font-size: 2rem;
+    }
+
+    .subscription-subtitle {
+        font-size: 1rem;
+    }
+
+    .pricing-grid {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+
+    .pricing-card {
+        padding: 1.5rem;
+    }
+
+    .billing-toggle {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .billing-option {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .price-current {
+        font-size: 2.5rem;
+    }
+}

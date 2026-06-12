@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notification Debug - VestraNuvia</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #eee;
+        }
+
+        .status-box {
+            background: #16213e;
+            border: 2px solid #0f3460;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .status-item {
+            padding: 10px;
+            margin: 5px 0;
+            border-left: 4px solid #4a90e2;
+            background: #1a1a2e;
+        }
+
+        .success {
+            border-color: #4caf50;
+        }
+
+        .error {
+            border-color: #f44336;
+        }
+
+        .warning {
+            border-color: #ff9800;
+        }
+
+        button {
+            background: #4a90e2;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+
+        button:hover {
+            background: #357abd;
+        }
+
+        code {
+            background: #0f3460;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🔔 OneSignal Notification Debug</h1>
+
+    <div class="status-box" id="browser-warning" style="display: none; border-color: #ff9800;">
+        <h2>⚠️ iOS Browser Detected</h2>
+        <div style="padding: 10px;">
+            <p><strong>Push notifications require Safari + Add to Home Screen on iOS!</strong></p>
+            <ol style="text-align: left; margin: 10px 0;">
+                <li>Open this page in <strong>Safari</strong> (not Chrome/Firefox)</li>
+                <li>Tap the <strong>Share button</strong> (box with arrow)</li>
+                <li>Tap <strong>"Add to Home Screen"</strong></li>
+                <li>Open the app from your home screen</li>
+                <li>Service workers will then work!</li>
+            </ol>
+            <p style="font-size: 14px; color: #ff9800;">Chrome/Firefox on iOS cannot run service workers due to Apple
+                restrictions.</p>
+        </div>
+    </div>
+
+    <div class="status-box">
+        <h2>System Status</h2>
+        <div id="status"></div>
+    </div>
+
+    <div class="status-box">
+        <h2>Actions</h2>
+        <button onclick="checkPermissions()">Check Permissions</button>
+        <button onclick="requestPermission()">Request Permission</button>
+        <button onclick="subscribe()">Subscribe to Notifications</button>
+        <button onclick="sendTestNotification()">Send Test Notification</button>
+        <button onclick="checkServiceWorker()">Check Service Worker</button>
+    </div>
+
+    <div class="status-box">
+        <h2>Console Output</h2>
+        <div id="console" style="max-height: 400px; overflow-y: auto;"></div>
+    </div>
+
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <script>
+        // Detect iOS and browser type
+        function detectBrowser() {
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            const isChrome = /CriOS/.test(navigator.userAgent);
+            const isFirefox = /FxiOS/.test(navigator.userAgent);
+            const isInStandaloneMode = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+            const isSafari = /Safari/.test(navigator.userAgent) && !/Chrome|CriOS|FxiOS/.test(navigator.userAgent);
+
+            if (isIOS && !isInStandaloneMode && (isChrome || isFirefox || !isSafari)) {
+                document.getElementById('browser-warning').style.display = 'block';
+                log('⚠️ iOS Chrome/Firefox detected - service workers will not work!', 'warning');
+            } else if (isIOS && isInStandaloneMode) {
+                log('✅ Running as PWA - service workers enabled!', 'success');
+            } else if (isIOS && isSafari && !isInStandaloneMode) {
+                log('📱 iOS Safari detected - add to home screen for best experience', 'warning');
+            }
+        }
+
+        detectBrowser();
+
+        const log = (message, type = 'info') => {
+            const consoleDiv = document.getElementById('console');
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : 'warning';
+            consoleDiv.innerHTML += `<div class="status-item ${className}">${message}</div>`;
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+            console.log(message);
+        };
+
+        const updateStatus = (html) => {
+            document.getElementById('status').innerHTML = html;
+        };
+
+        window.OneSignalDeferred = window.OneSignalDeferred || [];
+
+        OneSignalDeferred.push(async function (OneSignal) {
+            log('OneSignal SDK loaded', 'success');
+
+            await OneSignal.init({
+                appId: '231881a5-fb97-4fdf-bac7-ac7c9177df5e',
+                safari_web_id: 'web.onesignal.auto.4d177f4c-af32-40a6-bcd9-e75371e6c146',
+                allowLocalhostAsSecureOrigin: true,
+            });
+
+            log('OneSignal initialized', 'success');
+            await checkStatus();
+        });
+
+        async function checkStatus() {
+            try {
+                const permission = await OneSignal.Notifications.permission;
+                const playerId = await OneSignal.User.PushSubscription.id;
+                const token = await OneSignal.User.PushSubscription.token;
+                const optedIn = await OneSignal.User.PushSubscription.optedIn;
+
+                let html = `
+                    <div class="status-item ${permission ? 'success' : 'warning'}">
+                        <strong>Permission:</strong> ${permission ? '✅ Granted' : '❌ Not granted'}
+                    </div>
+                    <div class="status-item ${playerId ? 'success' : 'error'}">
+                        <strong>Player ID:</strong> ${playerId || '❌ None'}
+                    </div>
+                    <div class="status-item ${token ? 'success' : 'error'}">
+                        <strong>Push Token:</strong> ${token ? '✅ Active' : '❌ No token'}
+                    </div>
+                    <div class="status-item ${optedIn ? 'success' : 'warning'}">
+                        <strong>Opted In:</strong> ${optedIn ? '✅ Yes' : '❌ No'}
+                    </div>
+                `;
+
+                updateStatus(html);
+
+                if (playerId) {
+                    log(`Player ID: ${playerId}`, 'success');
+                }
+                if (token) {
+                    log(`Token: ${token.substring(0, 50)}...`, 'success');
+                }
+            } catch (error) {
+                log(`Error checking status: ${error.message}`, 'error');
+            }
+        }
+
+        async function checkPermissions() {
+            log('Checking browser notification permissions...');
+            const perm = await Notification.permission;
+            log(`Browser permission: ${perm}`, perm === 'granted' ? 'success' : 'warning');
+            await checkStatus();
+        }
+
+        async function requestPermission() {
+            log('Requesting notification permission...');
+            try {
+                const permission = await Notification.requestPermission();
+                log(`Permission result: ${permission}`, permission === 'granted' ? 'success' : 'error');
+                await checkStatus();
+            } catch (error) {
+                log(`Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function subscribe() {
+            log('Attempting to subscribe...');
+            try {
+                await OneSignal.Slidedown.promptPush();
+                log('Prompt shown', 'success');
+                setTimeout(checkStatus, 2000);
+            } catch (error) {
+                log(`Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function sendTestNotification() {
+            log('Sending test notification via server...');
+            try {
+                const response = await fetch('/api/test-notification', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const result = await response.json();
+                log(`Server response: ${JSON.stringify(result)}`, result.success ? 'success' : 'error');
+            } catch (error) {
+                log(`Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function checkServiceWorker() {
+            log('Checking Service Worker status...');
+            if ('serviceWorker' in navigator) {
+                const registrations = await navigator.serviceWorker.getRegistrations();
+                log(`Found ${registrations.length} service worker(s)`, 'success');
+
+                registrations.forEach((reg, i) => {
+                    log(`SW ${i + 1}: ${reg.active?.scriptURL || 'Not active'}`,
+                        reg.active ? 'success' : 'warning');
+                });
+            } else {
+                log('Service Workers not supported', 'error');
+            }
+        }
+
+        // Log notification events
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.addEventListener('message', event => {
+                log(`Service Worker message: ${JSON.stringify(event.data)}`, 'success');
+            });
+        }
+    </script>
+</body>
+
+</html>

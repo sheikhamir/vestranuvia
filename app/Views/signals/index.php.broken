@@ -1,0 +1,263 @@
+@extends('layouts.main')
+
+@section('title')
+Volume Anomaly Signals
+@endsection
+
+@section('styles')
+<link rel="stylesheet" href="/css/palette.css">
+<link rel="stylesheet" href="/css/design-system.css">
+<link rel="stylesheet" href="/css/volume-spikes.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+@endsection
+
+@section('content')
+<div class="signals-dashboard">
+    
+    <!-- Hero Section with Stats -->
+    <div style="padding: var(--space-10) 0;">
+        <div class="container">
+            <div class="dashboard-hero" style="display: block;">
+                <!-- Stats Cards in one row -->
+                <div class="dashboard-stats-grid" style="display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-4);">
+                    <div class="stat-card">
+                        <div class="stat-label">
+                            <span style="font-size: 16px;">📈</span>
+                            Total Signals
+                        </div>
+                        <div class="stat-value" style="color: var(--color-primary);"><?php echo number_format($stats['total_signals'] ?? 0); ?></div>
+                        <div style="font-size: 11px; color: var(--color-text-secondary); margin-top: var(--space-1);">
+                            All-time total
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-label">
+                            <span style="font-size: 16px;">🔢</span>
+                            Pairs
+                        </div>
+                        <div class="stat-value" style="color: var(--color-primary);">
+                            <?php echo number_format($stats['unique_pairs'] ?? 0); ?>
+                        </div>
+                        <div style="font-size: 11px; color: var(--color-text-secondary); margin-top: var(--space-1);">
+                            Total distinct pairs
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-label">
+                            <span style="font-size: 16px;">📊</span>
+                            24h Signals
+                        </div>
+                        <div class="stat-value"><?php echo $stats['signals_24h'] ?? 0; ?></div>
+                        <div style="font-size: 11px; color: var(--color-text-secondary); margin-top: var(--space-1);">
+                            Recent detections
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-label">
+                            <span style="font-size: 16px;">🟢</span>
+                            Long
+                        </div>
+                        <div class="stat-value" style="color: var(--emerald-growth);">
+                            <?php echo $stats['long_signals'] ?? 0; ?>
+                        </div>
+                        <div style="font-size: 11px; color: var(--emerald-growth); margin-top: var(--space-1);">
+                            Buy signals
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-label">
+                            <span style="font-size: 16px;">🔴</span>
+                            Short
+                        </div>
+                        <div class="stat-value" style="color: #EF4444;">
+                            <?php echo $stats['short_signals'] ?? 0; ?>
+                        </div>
+                        <div style="font-size: 11px; color: #EF4444; margin-top: var(--space-1);">
+                            Sell signals
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-label">
+                            <span style="font-size: 16px;">🎯</span>
+                            Avg Confidence
+                        </div>
+                        <div class="stat-value">
+                            <?php echo number_format($stats['avg_confidence'] ?? 0, 1); ?>%
+                        </div>
+                        <div style="font-size: 11px; color: var(--color-text-secondary); margin-top: var(--space-1);">
+                            Signal accuracy
+                        </div>
+                    </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Table -->
+    <div style="padding: 0 0 var(--space-6);">
+        <div class="container">
+            <!-- Auto Refresh Control -->
+            <div style="margin-bottom: 15px; text-align: right;">
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Table -->
+    <div style="padding: 0 0 var(--space-8);">
+        <div class="container">
+            <!-- Auto Refresh Control -->
+            <div style="margin-bottom: 20px; text-align: right;">
+                <label class="auto-refresh-toggle">
+                    <span
+                            <th>Pair</th>
+                            <th>Exchange</th>
+                            <th>Timeframe</th>
+                            <th>Signal</th>
+                            <th>Entry Price</th>
+                            <th>Take Profit</th>
+                            <th>Stop Loss</th>
+                            <th>Confidence</th>
+                            <th>Detected At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (!empty($signals)): ?>
+                            <?php foreach ($signals as $signal): ?>
+                                <tr>
+                                    <td>
+                                        <span style="font-weight: 600; color: var(--white);">
+                                            <?php echo htmlspecialchars($signal['pair']); ?>
+                                        </span>
+                                    </td>
+                                    <td style="color: rgba(255, 255, 255, 0.8);"><?php echo htmlspecialchars($signal['exchange']); ?></td>
+                                    <td>
+                                        <span style="font-weight: 500; color: rgba(255, 255, 255, 0.8);">
+                                            <?php echo htmlspecialchars($signal['timeframe']); ?>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="signal-badge <?php echo strtolower($signal['signal']); ?>">
+                                            <?php echo htmlspecialchars($signal['signal']); ?>
+                                        </span>
+                                    </td>
+                                    <td class="price-value">
+                                        $<?php echo number_format($signal['entry_price'], 2); ?>
+                                    </td>
+                                    <td class="price-value" style="color: #10B981;">
+                                        $<?php echo number_format($signal['take_profit'], 2); ?>
+                                    </td>
+                                    <td class="price-value" style="color: #EF4444;">
+                                        $<?php echo number_format($signal['stop_loss'], 2); ?>
+                                    </td>
+                                    <td>
+                                        <span class="confidence-badge <?php 
+                                            echo strtolower($signal['confidence_string'] ?? 
+                                                ($signal['confidence'] >= 80 ? 'high' : 
+                                                ($signal['confidence'] >= 60 ? 'medium' : 'low'))); 
+                                        ?>">
+                                            <?php echo number_format($signal['confidence'], 1); ?>%
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span style="font-size: var(--text-xs); color: rgba(255, 255, 255, 0.8);">
+                                            <?php 
+                                            $detectedAt = strtotime($signal['detected_at']);
+                                            echo date('M j, Y', $detectedAt) . '<br>';
+                                            echo '<span style="color: rgba(255, 255, 255, 0.5);">' . date('g:i A', $detectedAt) . '</span>';
+                                            ?>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <a href="/signals/<?php echo urlencode($signal['pair']); ?>" class="view-btn">
+                                            View Chart
+                                        </a>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <tr>
+                                <td colspan="10" style="text-align: center; padding: var(--space-6); color: rgba(255, 255, 255, 0.5);">
+                                    No signals found
+                                </td>
+                            </tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@section('scripts')
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+<script>
+$(document).ready(function() {
+    // Initialize DataTable
+    var table = $('#signalsTable').DataTable({
+        order: [[8, 'desc']], // Sort by Detected At column (most recent first)
+        pageLength: 25,
+        lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]],
+        responsive: true,
+        language: {
+            search: "Search signals:",
+            lengthMenu: "Show _MENU_ signals per page",
+            info: "Showing _START_ to _END_ of _TOTAL_ signals",
+            infoEmpty: "No signals available",
+            infoFiltered: "(filtered from _MAX_ total signals)",
+            zeroRecords: "No matching signals found"
+        }
+    });
+    
+    // Auto-refresh functionality
+    let autoRefreshInterval;
+    const autoRefreshToggle = $('#autoRefreshToggle');
+    
+    function startAutoRefresh() {
+        autoRefreshInterval = setInterval(function() {
+            console.log('Auto-refreshing signals...');
+            location.reload();
+        }, 30000); // 30 seconds
+    }
+    
+    function stopAutoRefresh() {
+        if (autoRefreshInterval) {
+            clearInterval(autoRefreshInterval);
+            autoRefreshInterval = null;
+        }
+    }
+    
+    // Initialize auto-refresh if checkbox is checked
+    if (autoRefreshToggle.is(':checked')) {
+        startAutoRefresh();
+    }
+    
+    // Handle auto-refresh toggle
+    autoRefreshToggle.on('change', function() {
+        if ($(this).is(':checked')) {
+            startAutoRefresh();
+            console.log('Auto-refresh enabled');
+        } else {
+            stopAutoRefresh();
+            console.log('Auto-refresh disabled');
+        }
+    });
+    
+    // Stop auto-refresh when user interacts with the table
+    $('#signalsTable').on('click page.dt search.dt', function() {
+        if (autoRefreshToggle.is(':checked')) {
+            stopAutoRefresh();
+            autoRefreshToggle.prop('checked', false);
+            console.log('Auto-refresh disabled due to user interaction');
+        }
+    });
+});
+</script>
+@endsection

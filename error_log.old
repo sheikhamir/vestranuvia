@@ -1,0 +1,26 @@
+[11-Jan-2026 00:07:48 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 39
+[11-Jan-2026 00:07:48 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 40
+[11-Jan-2026 00:07:48 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 41
+[11-Jan-2026 00:07:48 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 39
+[11-Jan-2026 00:07:48 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 40
+[11-Jan-2026 00:07:48 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 41
+[11-Jan-2026 00:10:49 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 39
+[11-Jan-2026 00:10:49 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 40
+[11-Jan-2026 00:10:49 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 41
+[11-Jan-2026 00:10:49 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 39
+[11-Jan-2026 00:10:49 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 40
+[11-Jan-2026 00:10:49 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 41
+[11-Jan-2026 02:35:11 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 39
+[11-Jan-2026 02:35:11 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 40
+[11-Jan-2026 02:35:11 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 41
+[11-Jan-2026 04:16:55 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 39
+[11-Jan-2026 04:16:55 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 40
+[11-Jan-2026 04:16:55 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 41
+[11-Jan-2026 04:17:23 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 39
+[11-Jan-2026 04:17:23 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 40
+[11-Jan-2026 04:17:23 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 41
+[11-Jan-2026 04:17:42 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 39
+[11-Jan-2026 04:17:42 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 40
+[11-Jan-2026 04:17:42 America/New_York] PHP Warning:  ini_set(): Session ini settings cannot be changed when a session is active in /home/rohabae1/public_html/vestranuvia.com/config.php on line 41
+[11-Jan-2026 09:21:30 UTC] PHP Fatal error:  Cannot redeclare redirect() (previously declared in /home/rohabae1/public_html/vestranuvia.com/app/Core/helpers.php:89) in /home/rohabae1/public_html/vestranuvia.com/config.php on line 86
+[11-Jan-2026 09:21:36 UTC] PHP Fatal error:  Cannot redeclare redirect() (previously declared in /home/rohabae1/public_html/vestranuvia.com/app/Core/helpers.php:89) in /home/rohabae1/public_html/vestranuvia.com/config.php on line 86

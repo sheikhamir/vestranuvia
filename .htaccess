@@ -1,0 +1,100 @@
+# Enable error reporting (disable in production)
+# php_flag display_errors off
+# php_value error_reporting 0
+
+# Set default timezone
+php_value date.timezone "America/New_York"
+
+# Disable directory browsing
+Options -Indexes
+
+# Protect sensitive files
+<FilesMatch "\.(env|log|sql)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Protect config and migration files from direct access
+<FilesMatch "^(config|migrate)\.php$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Protect CLI tools from web access
+<Files "comcater">
+    Order allow,deny
+    Deny from all
+</Files>
+
+# Enable RewriteEngine
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+    
+    # Force HTTPS (uncomment in production if SSL is available)
+    # RewriteCond %{HTTPS} off
+    # RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+    
+    # Force www - redirect non-www to www
+    RewriteCond %{HTTP_HOST} ^vestranuvia\.com$ [NC]
+    RewriteRule ^(.*)$ http://www.vestranuvia.com/$1 [R=301,L]
+    
+    # Serve static files from public directory first
+    RewriteCond %{REQUEST_URI} ^/css/(.*)$
+    RewriteCond %{DOCUMENT_ROOT}/public/css/%1 -f
+    RewriteRule ^css/(.*)$ public/css/$1 [L]
+    
+    RewriteCond %{REQUEST_URI} ^/js/(.*)$
+    RewriteCond %{DOCUMENT_ROOT}/public/js/%1 -f
+    RewriteRule ^js/(.*)$ public/js/$1 [L]
+    
+    RewriteCond %{REQUEST_URI} ^/images/(.*)$
+    RewriteCond %{DOCUMENT_ROOT}/public/images/%1 -f
+    RewriteRule ^images/(.*)$ public/images/$1 [L]
+    
+    # MVC Routing - Route all requests through public/index.php
+    # Skip if the file exists (for static files in public folder)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    
+    # Skip if requesting a real .php file directly (backwards compatibility)
+    RewriteCond %{REQUEST_URI} !\.php$
+    
+    # Route everything through router.php
+    RewriteRule ^(.*)$ router.php?route=$1 [QSA,L]
+</IfModule>
+
+# Security Headers
+<IfModule mod_headers.c>
+    # Prevent clickjacking
+    Header always set X-Frame-Options "SAMEORIGIN"
+    
+    # XSS Protection
+    Header always set X-XSS-Protection "1; mode=block"
+    
+    # Prevent MIME sniffing
+    Header always set X-Content-Type-Options "nosniff"
+    
+    # Referrer Policy
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Set default index files
+DirectoryIndex index.php index.html
+
+# Compression (if mod_deflate is available)
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/json
+</IfModule>
+
+# Caching DISABLED for development
+<IfModule mod_expires.c>
+    ExpiresActive Off
+</IfModule>
+
+# Disable browser caching
+<IfModule mod_headers.c>
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires 0
+</IfModule>

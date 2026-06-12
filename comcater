@@ -1,0 +1,1036 @@
+#!/usr/bin/env php
+<?php
+/**
+ * Comcater - Command Line Database Manager
+ * Similar to Laravel Artisan for managing database records and users
+ * 
+ * Usage: php comcater.php [command] [options]
+ */
+
+// Ensure we're running from CLI
+if (php_sapi_name() !== 'cli') {
+    die("This script must be run from the command line.\n");
+}
+
+require_once __DIR__ . '/config.php';
+
+class Comcater {
+    private $db;
+    private $commands = [];
+    
+    public function __construct() {
+        try {
+            $this->db = Database::getInstance()->getConnection();
+        } catch (Exception $e) {
+            $this->error("Database connection failed: " . $e->getMessage());
+            exit(1);
+        }
+        
+        $this->registerCommands();
+    }
+    
+    private function registerCommands() {
+        $this->commands = [
+            'help' => [
+                'description' => 'Show available commands or help for a specific command',
+                'usage' => 'php comcater help [command] [--list]',
+                'examples' => [
+                    'php comcater help',
+                    'php comcater help --list',
+                    'php comcater help user:create'
+                ]
+            ],
+            'list' => [
+                'description' => 'List all available commands',
+                'usage' => 'php comcater list',
+                'examples' => ['php comcater list']
+            ],
+            'migrate' => [
+                'description' => 'Run database migrations',
+                'usage' => 'php comcater.php migrate',
+                'examples' => ['php comcater.php migrate']
+            ],
+            'user:create' => [
+                'description' => 'Create a new user (interactive)',
+                'usage' => 'php comcater.php user:create',
+                'examples' => ['php comcater.php user:create']
+            ],
+            'user:list' => [
+                'description' => 'List all users',
+                'usage' => 'php comcater.php user:list',
+                'examples' => ['php comcater.php user:list']
+            ],
+            'user:delete' => [
+                'description' => 'Delete a user',
+                'usage' => 'php comcater.php user:delete [--username=USERNAME]',
+                'examples' => [
+                    'php comcater.php user:delete',
+                    'php comcater.php user:delete --username=john'
+                ]
+            ],
+            'user:password' => [
+                'description' => 'Change user password',
+                'usage' => 'php comcater.php user:password [--username=USERNAME]',
+                'examples' => [
+                    'php comcater.php user:password',
+                    'php comcater.php user:password --username=admin'
+                ]
+            ],
+            'user:activate' => [
+                'description' => 'Activate a user',
+                'usage' => 'php comcater.php user:activate [--username=USERNAME]',
+                'examples' => [
+                    'php comcater.php user:activate',
+                    'php comcater.php user:activate --username=john'
+                ]
+            ],
+            'user:deactivate' => [
+                'description' => 'Deactivate a user',
+                'usage' => 'php comcater.php user:deactivate [--username=USERNAME]',
+                'examples' => [
+                    'php comcater.php user:deactivate',
+                    'php comcater.php user:deactivate --username=john'
+                ]
+            ],
+            'user:role' => [
+                'description' => 'Change the role of a user (admin, user, viewer)',
+                'usage' => 'php comcater.php user:role [--username=USERNAME] [--role=ROLE]',
+                'examples' => [
+                    'php comcater.php user:role',
+                    'php comcater.php user:role --username=john --role=admin',
+                    'php comcater.php user:role --username=john --role=viewer'
+                ]
+            ],
+            'user:info' => [
+                'description' => 'Show detailed user information',
+                'usage' => 'php comcater.php user:info [--username=USERNAME]',
+                'examples' => [
+                    'php comcater.php user:info',
+                    'php comcater.php user:info --username=admin'
+                ]
+            ],
+            'session:list' => [
+                'description' => 'List active sessions',
+                'usage' => 'php comcater.php session:list [--username=USERNAME]',
+                'examples' => [
+                    'php comcater.php session:list',
+                    'php comcater.php session:list --username=john'
+                ]
+            ],
+            'session:clear' => [
+                'description' => 'Clear all sessions for a user or all users',
+                'usage' => 'php comcater.php session:clear [--username=USERNAME]',
+                'examples' => [
+                    'php comcater.php session:clear --username=john',
+                    'php comcater.php session:clear  # Clears ALL sessions'
+                ]
+            ],
+            'db:query' => [
+                'description' => 'Execute a custom SQL query',
+                'usage' => 'php comcater.php db:query [--query="SQL"]',
+                'examples' => [
+                    'php comcater.php db:query',
+                    'php comcater.php db:query --query="SELECT * FROM users LIMIT 5"',
+                    'php comcater.php db:query --query="UPDATE users SET is_active=1 WHERE id=5"'
+                ]
+            ],
+            'db:tables' => [
+                'description' => 'List all database tables with row counts',
+                'usage' => 'php comcater.php db:tables',
+                'examples' => ['php comcater.php db:tables']
+            ],
+            'db:backup' => [
+                'description' => 'Create database backup SQL file',
+                'usage' => 'php comcater.php db:backup',
+                'examples' => ['php comcater.php db:backup']
+            ],
+            'cache:clear' => [
+                'description' => 'Clear all compiled view cache files',
+                'usage' => 'php comcater cache:clear',
+                'examples' => ['php comcater cache:clear']
+            ],
+        ];
+    }
+    
+    public function run($argv) {
+        array_shift($argv); // Remove script name
+        
+        if (empty($argv)) {
+            $this->showHelp();
+            return;
+        }
+        
+        $command = $argv[0];
+        $args = array_slice($argv, 1);
+        
+        $method = str_replace([':', '-'], '_', $command);
+        
+        if (!array_key_exists($command, $this->commands)) {
+            $this->error("Unknown command: $command");
+            $this->showHelp();
+            return;
+        }
+        
+        $this->$method($args);
+    }
+    
+    // ============= HELPER METHODS =============
+    
+    private function success($message) {
+        echo "\033[32m✓ $message\033[0m\n";
+    }
+    
+    private function error($message) {
+        echo "\033[31m✗ $message\033[0m\n";
+    }
+    
+    private function info($message) {
+        echo "\033[36mℹ $message\033[0m\n";
+    }
+    
+    private function warning($message) {
+        echo "\033[33m⚠ $message\033[0m\n";
+    }
+    
+    private function prompt($message, $default = null) {
+        if ($default !== null) {
+            echo "$message [$default]: ";
+        } else {
+            echo "$message: ";
+        }
+        
+        $input = trim(fgets(STDIN));
+        return empty($input) && $default !== null ? $default : $input;
+    }
+    
+    private function promptPassword($message = "Password") {
+        echo "$message: ";
+        
+        // Disable echo for password input
+        if (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
+            system('stty -echo');
+            $password = trim(fgets(STDIN));
+            system('stty echo');
+            echo "\n";
+        } else {
+            $password = trim(fgets(STDIN));
+        }
+        
+        return $password;
+    }
+    
+    private function confirm($message) {
+        $response = $this->prompt("$message (yes/no)", "no");
+        return in_array(strtolower($response), ['yes', 'y']);
+    }
+    
+    private function printTable($headers, $rows) {
+        // Calculate column widths
+        $widths = [];
+        foreach ($headers as $i => $header) {
+            $widths[$i] = strlen($header);
+        }
+        
+        foreach ($rows as $row) {
+            foreach ($row as $i => $cell) {
+                $length = strlen((string)$cell);
+                if (!isset($widths[$i]) || $length > $widths[$i]) {
+                    $widths[$i] = $length;
+                }
+            }
+        }
+        
+        // Print header
+        echo "\n";
+        foreach ($headers as $i => $header) {
+            echo str_pad($header, $widths[$i] + 2);
+        }
+        echo "\n";
+        
+        // Print separator
+        foreach ($widths as $width) {
+            echo str_repeat('-', $width + 2);
+        }
+        echo "\n";
+        
+        // Print rows
+        foreach ($rows as $row) {
+            foreach ($row as $i => $cell) {
+                echo str_pad((string)$cell, $widths[$i] + 2);
+            }
+            echo "\n";
+        }
+        echo "\n";
+    }
+    
+    // ============= COMMAND METHODS =============
+    
+    private function help($args) {
+        // Check if --list flag is provided
+        if (in_array('--list', $args)) {
+            $this->listCommands();
+            return;
+        }
+        
+        // Check if specific command help is requested
+        if (!empty($args) && !str_starts_with($args[0], '--')) {
+            $this->showCommandHelp($args[0]);
+            return;
+        }
+        
+        $this->showHelp();
+    }
+    
+    private function list($args) {
+        $this->listCommands();
+    }
+    
+    private function listCommands() {
+        echo "\n\033[1mAvailable Commands:\033[0m\n\n";
+        
+        $categories = [
+            'General' => ['help', 'list'],
+            'Database' => ['migrate', 'db:query', 'db:tables', 'db:backup'],
+            'Users' => ['user:create', 'user:list', 'user:info', 'user:delete', 'user:password', 'user:activate', 'user:deactivate', 'user:role'],
+            'Sessions' => ['session:list', 'session:clear'],
+            'Cache' => ['cache:clear']
+        ];
+        
+        foreach ($categories as $category => $commands) {
+            echo "  \033[36m$category:\033[0m\n";
+            foreach ($commands as $cmd) {
+                if (!isset($this->commands[$cmd])) continue;
+                $info = $this->commands[$cmd];
+                $description = is_array($info) ? $info['description'] : $info;
+                echo sprintf("    \033[32m%-20s\033[0m %s\n", $cmd, $description);
+            }
+            echo "\n";
+        }
+        
+        echo "Run '\033[32mcomcater help [command]\033[0m' for more information on a specific command.\n\n";
+    }
+    
+    private function showCommandHelp($command) {
+        if (!isset($this->commands[$command])) {
+            $this->error("Unknown command: $command");
+            $this->info("Run 'comcater list' to see all available commands.");
+            return;
+        }
+        
+        $info = $this->commands[$command];
+        
+        echo "\n\033[1m" . strtoupper($command) . "\033[0m\n\n";
+        echo "  " . $info['description'] . "\n\n";
+        echo "\033[1mUsage:\033[0m\n";
+        echo "  " . str_replace('php comcater.php', 'comcater', $info['usage']) . "\n\n";
+        
+        if (!empty($info['examples'])) {
+            echo "\033[1mExamples:\033[0m\n";
+            foreach ($info['examples'] as $example) {
+                $example = str_replace('php comcater.php', 'comcater', $example);
+                echo "  \033[90m$\033[0m $example\n";
+            }
+            echo "\n";
+        }
+    }
+    
+    private function showHelp($detailed = false) {
+        echo "\n\033[1m" . APP_NAME . " - Comcater CLI Tool\033[0m\n\n";
+        echo "Usage: comcater [command] [options]\n\n";
+        echo "\033[1mAvailable Commands:\033[0m\n\n";
+        
+        foreach ($this->commands as $command => $info) {
+            $description = is_array($info) ? $info['description'] : $info;
+            echo sprintf("  \033[32m%-20s\033[0m %s\n", $command, $description);
+        }
+        
+        echo "\n\033[1mCommand Usage & Examples:\033[0m\n\n";
+        
+        // Group commands by category
+        $categories = [
+            'Database Management' => ['migrate', 'db:query', 'db:tables', 'db:backup'],
+            'User Management' => ['user:create', 'user:list', 'user:info', 'user:delete', 'user:password', 'user:activate', 'user:deactivate', 'user:role'],
+            'Session Management' => ['session:list', 'session:clear'],
+            'Cache Management' => ['cache:clear']
+        ];
+        
+        foreach ($categories as $category => $commands) {
+            echo "\033[1m$category:\033[0m\n";
+            foreach ($commands as $cmd) {
+                if (!isset($this->commands[$cmd])) continue;
+                
+                $info = $this->commands[$cmd];
+                echo "\n  \033[36m$cmd\033[0m\n";
+                echo "    " . $info['description'] . "\n";
+                $usage = str_replace('php comcater.php', 'comcater', $info['usage']);
+                echo "    \033[90mUsage:\033[0m " . $usage . "\n";
+                
+                if (!empty($info['examples'])) {
+                    echo "    \033[90mExamples:\033[0m\n";
+                    foreach ($info['examples'] as $example) {
+                        $example = str_replace('php comcater.php', 'comcater', $example);
+                        echo "      • $example\n";
+                    }
+                }
+            }
+            echo "\n";
+        }
+        
+        echo "\033[1mOptions:\033[0m\n";
+        echo "  --username=USERNAME    Specify username for user/session commands\n";
+        echo "  --role=ROLE            Specify role for user:role command (admin/user/viewer)\n";
+        echo "  --query=\"SQL\"          Provide SQL query for db:query command\n\n";
+        
+        echo "\033[1mNotes:\033[0m\n";
+        echo "  • Commands without options will prompt you interactively\n";
+        echo "  • Use quotes around values containing spaces\n";
+        echo "  • Session and user operations are case-sensitive\n\n";
+    }
+    
+    private function migrate($args) {
+        $this->info("Running database migrations...");
+        
+        try {
+            // Create users table
+            $sql = "CREATE TABLE IF NOT EXISTS users (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                username VARCHAR(50) NOT NULL UNIQUE,
+                email VARCHAR(100) NOT NULL UNIQUE,
+                password VARCHAR(255) NOT NULL,
+                full_name VARCHAR(100),
+                is_active TINYINT(1) DEFAULT 1,
+                role ENUM('admin', 'user', 'viewer') NOT NULL DEFAULT 'user',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                last_login TIMESTAMP NULL,
+                INDEX idx_username (username),
+                INDEX idx_email (email),
+                INDEX idx_role (role)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+            
+            $this->db->exec($sql);
+            $this->success("Users table created/verified");
+            
+            // Create sessions table
+            $sql = "CREATE TABLE IF NOT EXISTS user_sessions (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                user_id INT NOT NULL,
+                session_id VARCHAR(255) NOT NULL,
+                ip_address VARCHAR(45),
+                user_agent VARCHAR(255),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                expires_at TIMESTAMP NULL,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                INDEX idx_session (session_id),
+                INDEX idx_user (user_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+            
+            $this->db->exec($sql);
+            $this->success("User sessions table created/verified");
+            
+            $this->success("Migration completed successfully!");
+            
+        } catch (PDOException $e) {
+            $this->error("Migration failed: " . $e->getMessage());
+        }
+    }
+    
+    private function user_create($args) {
+        $this->info("Create New User");
+        echo "\n";
+        
+        $username = $this->prompt("Username");
+        if (empty($username)) {
+            $this->error("Username is required");
+            return;
+        }
+        
+        $email = $this->prompt("Email");
+        if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->error("Valid email is required");
+            return;
+        }
+        
+        $full_name = $this->prompt("Full Name", $username);
+        
+        $role = $this->prompt("Role (admin/user/viewer)", "user");
+        if (!in_array($role, ['admin', 'user', 'viewer'])) {
+            $this->warning("Invalid role '$role', defaulting to 'user'");
+            $role = 'user';
+        }
+        
+        $password = $this->promptPassword();
+        if (empty($password)) {
+            $this->error("Password is required");
+            return;
+        }
+        
+        $password_confirm = $this->promptPassword("Confirm Password");
+        if ($password !== $password_confirm) {
+            $this->error("Passwords do not match");
+            return;
+        }
+        
+        $is_active = $this->confirm("Activate user immediately?") ? 1 : 0;
+        
+        try {
+            $stmt = $this->db->prepare(
+                "INSERT INTO users (username, email, password, full_name, is_active, role) VALUES (?, ?, ?, ?, ?, ?)"
+            );
+            
+            $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+            $stmt->execute([$username, $email, $hashed_password, $full_name, $is_active, $role]);
+            
+            $user_id = $this->db->lastInsertId();
+            
+            $this->success("User created successfully! (ID: $user_id, Role: $role)");
+            
+        } catch (PDOException $e) {
+            if ($e->getCode() == 23000) {
+                $this->error("Username or email already exists");
+            } else {
+                $this->error("Failed to create user: " . $e->getMessage());
+            }
+        }
+    }
+    
+    private function user_list($args) {
+        try {
+            $stmt = $this->db->query(
+                "SELECT id, username, email, full_name, is_active, role, created_at, last_login 
+                 FROM users 
+                 ORDER BY id ASC"
+            );
+            $users = $stmt->fetchAll();
+            
+            if (empty($users)) {
+                $this->warning("No users found");
+                return;
+            }
+            
+            $rows = [];
+            foreach ($users as $user) {
+                $rows[] = [
+                    $user['id'],
+                    $user['username'],
+                    $user['email'],
+                    $user['full_name'] ?: 'N/A',
+                    $user['is_active'] ? 'Active' : 'Inactive',
+                    $user['role'] ?? 'user',
+                    date('Y-m-d H:i', strtotime($user['created_at'])),
+                    $user['last_login'] ? date('Y-m-d H:i', strtotime($user['last_login'])) : 'Never'
+                ];
+            }
+            
+            $this->printTable(
+                ['ID', 'Username', 'Email', 'Full Name', 'Status', 'Role', 'Created', 'Last Login'],
+                $rows
+            );
+            
+            $this->info("Total users: " . count($users));
+            
+        } catch (PDOException $e) {
+            $this->error("Failed to list users: " . $e->getMessage());
+        }
+    }
+    
+    private function user_delete($args) {
+        $username = $this->getArgValue($args, '--username');
+        
+        if (!$username) {
+            $username = $this->prompt("Username to delete");
+        }
+        
+        if (empty($username)) {
+            $this->error("Username is required");
+            return;
+        }
+        
+        try {
+            // Get user info first
+            $stmt = $this->db->prepare("SELECT id, username, email FROM users WHERE username = ?");
+            $stmt->execute([$username]);
+            $user = $stmt->fetch();
+            
+            if (!$user) {
+                $this->error("User not found: $username");
+                return;
+            }
+            
+            $this->info("User to delete:");
+            echo "  ID: {$user['id']}\n";
+            echo "  Username: {$user['username']}\n";
+            echo "  Email: {$user['email']}\n\n";
+            
+            if (!$this->confirm("Are you sure you want to delete this user?")) {
+                $this->info("Deletion cancelled");
+                return;
+            }
+            
+            $stmt = $this->db->prepare("DELETE FROM users WHERE id = ?");
+            $stmt->execute([$user['id']]);
+            
+            $this->success("User deleted successfully");
+            
+        } catch (PDOException $e) {
+            $this->error("Failed to delete user: " . $e->getMessage());
+        }
+    }
+    
+    private function user_password($args) {
+        $username = $this->getArgValue($args, '--username');
+        
+        if (!$username) {
+            $username = $this->prompt("Username");
+        }
+        
+        if (empty($username)) {
+            $this->error("Username is required");
+            return;
+        }
+        
+        try {
+            // Check if user exists
+            $stmt = $this->db->prepare("SELECT id FROM users WHERE username = ?");
+            $stmt->execute([$username]);
+            $user = $stmt->fetch();
+            
+            if (!$user) {
+                $this->error("User not found: $username");
+                return;
+            }
+            
+            $generate = $this->confirm("Generate random password?");
+            
+            if ($generate) {
+                $password = $this->generatePassword();
+                echo "\nGenerated password: \033[1m$password\033[0m\n";
+                echo "Please save this password - it will not be shown again!\n\n";
+            } else {
+                $password = $this->promptPassword("New password");
+                if (empty($password)) {
+                    $this->error("Password is required");
+                    return;
+                }
+                
+                $password_confirm = $this->promptPassword("Confirm password");
+                if ($password !== $password_confirm) {
+                    $this->error("Passwords do not match");
+                    return;
+                }
+            }
+            
+            $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+            $stmt = $this->db->prepare("UPDATE users SET password = ? WHERE id = ?");
+            $stmt->execute([$hashed_password, $user['id']]);
+            
+            $this->success("Password updated successfully for user: $username");
+            
+        } catch (PDOException $e) {
+            $this->error("Failed to update password: " . $e->getMessage());
+        }
+    }
+    
+    private function user_activate($args) {
+        $this->toggleUserStatus($args, 1, 'activated');
+    }
+    
+    private function user_role($args) {
+        $username = $this->getArgValue($args, '--username');
+        $role     = $this->getArgValue($args, '--role');
+        $validRoles = ['admin', 'user', 'viewer'];
+        
+        if (!$username) {
+            $username = $this->prompt("Username");
+        }
+        
+        if (empty($username)) {
+            $this->error("Username is required");
+            return;
+        }
+        
+        try {
+            $stmt = $this->db->prepare("SELECT id, username, role FROM users WHERE username = ?");
+            $stmt->execute([$username]);
+            $user = $stmt->fetch();
+            
+            if (!$user) {
+                $this->error("User not found: $username");
+                return;
+            }
+            
+            $this->info("Current role for '$username': " . ($user['role'] ?? 'user'));
+            
+            if (!$role) {
+                $role = $this->prompt("New role (" . implode('/', $validRoles) . ")");
+            }
+            
+            if (!in_array($role, $validRoles)) {
+                $this->error("Invalid role '$role'. Valid roles: " . implode(', ', $validRoles));
+                return;
+            }
+            
+            $stmt = $this->db->prepare("UPDATE users SET role = ? WHERE id = ?");
+            $stmt->execute([$role, $user['id']]);
+            
+            $this->success("Role updated to '$role' for user: $username");
+            
+        } catch (PDOException $e) {
+            $this->error("Failed to update role: " . $e->getMessage());
+        }
+    }
+    
+    private function user_deactivate($args) {
+        $this->toggleUserStatus($args, 0, 'deactivated');
+    }
+    
+    private function toggleUserStatus($args, $status, $action) {
+        $username = $this->getArgValue($args, '--username');
+        
+        if (!$username) {
+            $username = $this->prompt("Username");
+        }
+        
+        if (empty($username)) {
+            $this->error("Username is required");
+            return;
+        }
+        
+        try {
+            $stmt = $this->db->prepare("UPDATE users SET is_active = ? WHERE username = ?");
+            $stmt->execute([$status, $username]);
+            
+            if ($stmt->rowCount() > 0) {
+                $this->success("User $action successfully: $username");
+            } else {
+                $this->error("User not found: $username");
+            }
+            
+        } catch (PDOException $e) {
+            $this->error("Failed to update user status: " . $e->getMessage());
+        }
+    }
+    
+    private function user_info($args) {
+        $username = $this->getArgValue($args, '--username');
+        
+        if (!$username) {
+            $username = $this->prompt("Username");
+        }
+        
+        if (empty($username)) {
+            $this->error("Username is required");
+            return;
+        }
+        
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT * FROM users WHERE username = ? OR email = ?"
+            );
+            $stmt->execute([$username, $username]);
+            $user = $stmt->fetch();
+            
+            if (!$user) {
+                $this->error("User not found: $username");
+                return;
+            }
+            
+            echo "\n\033[1mUser Information:\033[0m\n\n";
+            echo sprintf("  %-20s %s\n", "ID:", $user['id']);
+            echo sprintf("  %-20s %s\n", "Username:", $user['username']);
+            echo sprintf("  %-20s %s\n", "Email:", $user['email']);
+            echo sprintf("  %-20s %s\n", "Full Name:", $user['full_name'] ?: 'N/A');
+            echo sprintf("  %-20s %s\n", "Status:", $user['is_active'] ? 'Active' : 'Inactive');
+            echo sprintf("  %-20s %s\n", "Role:", $user['role'] ?? 'user');
+            echo sprintf("  %-20s %s\n", "Created:", date('Y-m-d H:i:s', strtotime($user['created_at'])));
+            echo sprintf("  %-20s %s\n", "Updated:", date('Y-m-d H:i:s', strtotime($user['updated_at'])));
+            echo sprintf("  %-20s %s\n", "Last Login:", $user['last_login'] ? date('Y-m-d H:i:s', strtotime($user['last_login'])) : 'Never');
+            
+            // Get session count
+            $stmt = $this->db->prepare("SELECT COUNT(*) FROM user_sessions WHERE user_id = ?");
+            $stmt->execute([$user['id']]);
+            $session_count = $stmt->fetchColumn();
+            echo sprintf("  %-20s %s\n", "Active Sessions:", $session_count);
+            echo "\n";
+            
+        } catch (PDOException $e) {
+            $this->error("Failed to get user info: " . $e->getMessage());
+        }
+    }
+    
+    private function session_list($args) {
+        $username = $this->getArgValue($args, '--username');
+        
+        try {
+            if ($username) {
+                $sql = "SELECT s.id, s.user_id, u.username, s.session_id, s.ip_address, s.created_at 
+                        FROM user_sessions s 
+                        JOIN users u ON s.user_id = u.id 
+                        WHERE u.username = ?
+                        ORDER BY s.created_at DESC";
+                $stmt = $this->db->prepare($sql);
+                $stmt->execute([$username]);
+            } else {
+                $sql = "SELECT s.id, s.user_id, u.username, s.session_id, s.ip_address, s.created_at 
+                        FROM user_sessions s 
+                        JOIN users u ON s.user_id = u.id 
+                        ORDER BY s.created_at DESC";
+                $stmt = $this->db->query($sql);
+            }
+            
+            $sessions = $stmt->fetchAll();
+            
+            if (empty($sessions)) {
+                $this->warning("No active sessions found");
+                return;
+            }
+            
+            $rows = [];
+            foreach ($sessions as $session) {
+                $rows[] = [
+                    $session['id'],
+                    $session['username'],
+                    substr($session['session_id'], 0, 16) . '...',
+                    $session['ip_address'],
+                    date('Y-m-d H:i:s', strtotime($session['created_at']))
+                ];
+            }
+            
+            $this->printTable(
+                ['ID', 'Username', 'Session ID', 'IP Address', 'Created'],
+                $rows
+            );
+            
+            $this->info("Total sessions: " . count($sessions));
+            
+        } catch (PDOException $e) {
+            $this->error("Failed to list sessions: " . $e->getMessage());
+        }
+    }
+    
+    private function session_clear($args) {
+        $username = $this->getArgValue($args, '--username');
+        
+        if (!$username) {
+            if (!$this->confirm("Clear ALL sessions for ALL users?")) {
+                $this->info("Operation cancelled");
+                return;
+            }
+            
+            try {
+                $stmt = $this->db->query("DELETE FROM user_sessions");
+                $count = $stmt->rowCount();
+                $this->success("Cleared $count session(s)");
+            } catch (PDOException $e) {
+                $this->error("Failed to clear sessions: " . $e->getMessage());
+            }
+            return;
+        }
+        
+        try {
+            $stmt = $this->db->prepare(
+                "DELETE FROM user_sessions WHERE user_id = (SELECT id FROM users WHERE username = ?)"
+            );
+            $stmt->execute([$username]);
+            $count = $stmt->rowCount();
+            
+            if ($count > 0) {
+                $this->success("Cleared $count session(s) for user: $username");
+            } else {
+                $this->warning("No sessions found for user: $username");
+            }
+            
+        } catch (PDOException $e) {
+            $this->error("Failed to clear sessions: " . $e->getMessage());
+        }
+    }
+    
+    private function db_query($args) {
+        $query = $this->getArgValue($args, '--query');
+        
+        if (!$query) {
+            echo "Enter SQL query (or 'exit' to cancel):\n";
+            $query = trim(fgets(STDIN));
+        }
+        
+        if (empty($query) || strtolower($query) === 'exit') {
+            $this->info("Operation cancelled");
+            return;
+        }
+        
+        // Warn for dangerous operations
+        $dangerous = ['DROP', 'TRUNCATE', 'DELETE FROM'];
+        foreach ($dangerous as $keyword) {
+            if (stripos($query, $keyword) !== false) {
+                $this->warning("Dangerous operation detected: $keyword");
+                if (!$this->confirm("Are you sure you want to execute this query?")) {
+                    $this->info("Query cancelled");
+                    return;
+                }
+                break;
+            }
+        }
+        
+        try {
+            $stmt = $this->db->query($query);
+            
+            // Check if it's a SELECT query
+            if (stripos(trim($query), 'SELECT') === 0) {
+                $results = $stmt->fetchAll();
+                
+                if (empty($results)) {
+                    $this->info("Query executed successfully. No results returned.");
+                    return;
+                }
+                
+                $headers = array_keys($results[0]);
+                $rows = array_map('array_values', $results);
+                
+                $this->printTable($headers, $rows);
+                $this->info("Rows returned: " . count($results));
+            } else {
+                $affected = $stmt->rowCount();
+                $this->success("Query executed successfully. Rows affected: $affected");
+            }
+            
+        } catch (PDOException $e) {
+            $this->error("Query failed: " . $e->getMessage());
+        }
+    }
+    
+    private function db_tables($args) {
+        try {
+            $stmt = $this->db->query("SHOW TABLES");
+            $tables = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            
+            if (empty($tables)) {
+                $this->warning("No tables found in database");
+                return;
+            }
+            
+            echo "\n\033[1mDatabase Tables:\033[0m\n\n";
+            foreach ($tables as $i => $table) {
+                echo "  " . ($i + 1) . ". $table\n";
+                
+                // Get row count
+                $count_stmt = $this->db->query("SELECT COUNT(*) FROM `$table`");
+                $count = $count_stmt->fetchColumn();
+                echo "     \033[90mRows: $count\033[0m\n";
+            }
+            echo "\n";
+            $this->info("Total tables: " . count($tables));
+            
+        } catch (PDOException $e) {
+            $this->error("Failed to list tables: " . $e->getMessage());
+        }
+    }
+    
+    private function db_backup($args) {
+        $filename = 'backup_' . date('Y-m-d_His') . '.sql';
+        $filepath = __DIR__ . '/' . $filename;
+        
+        $this->info("Creating database backup...");
+        
+        try {
+            $output = [];
+            $output[] = "-- Database Backup";
+            $output[] = "-- Generated: " . date('Y-m-d H:i:s');
+            $output[] = "-- Database: " . DB_NAME;
+            $output[] = "";
+            
+            // Get all tables
+            $stmt = $this->db->query("SHOW TABLES");
+            $tables = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            
+            foreach ($tables as $table) {
+                $output[] = "-- Table: $table";
+                $output[] = "DROP TABLE IF EXISTS `$table`;";
+                
+                // Get CREATE TABLE statement
+                $create_stmt = $this->db->query("SHOW CREATE TABLE `$table`");
+                $create_table = $create_stmt->fetch();
+                $output[] = $create_table['Create Table'] . ";";
+                $output[] = "";
+                
+                // Get table data
+                $data_stmt = $this->db->query("SELECT * FROM `$table`");
+                $rows = $data_stmt->fetchAll();
+                
+                if (!empty($rows)) {
+                    foreach ($rows as $row) {
+                        $values = array_map(function($val) {
+                            return $val === null ? 'NULL' : $this->db->quote($val);
+                        }, array_values($row));
+                        
+                        $output[] = "INSERT INTO `$table` VALUES (" . implode(', ', $values) . ");";
+                    }
+                    $output[] = "";
+                }
+            }
+            
+            file_put_contents($filepath, implode("\n", $output));
+            $this->success("Backup created: $filename");
+            $this->info("Location: $filepath");
+            
+        } catch (Exception $e) {
+            $this->error("Backup failed: " . $e->getMessage());
+        }
+    }
+    
+    // ============= CACHE COMMANDS =============
+    
+    public function cache_clear($args) {
+        $this->info("Clearing compiled view cache...");
+        
+        $cachePath = __DIR__ . '/cache/views/';
+        
+        if (!is_dir($cachePath)) {
+            $this->warning("Cache directory does not exist: $cachePath");
+            return;
+        }
+        
+        $files = glob($cachePath . '*.php');
+        $count = 0;
+        
+        foreach ($files as $file) {
+            if (is_file($file) && basename($file) !== '.gitignore') {
+                if (unlink($file)) {
+                    $count++;
+                }
+            }
+        }
+        
+        if ($count > 0) {
+            $this->success("Cleared $count cached view file(s)");
+        } else {
+            $this->info("No cache files to clear");
+        }
+    }
+    
+    // ============= UTILITY METHODS =============
+    
+    private function getArgValue($args, $key) {
+        foreach ($args as $arg) {
+            if (strpos($arg, $key . '=') === 0) {
+                return substr($arg, strlen($key) + 1);
+            }
+        }
+        return null;
+    }
+    
+    private function generatePassword($length = 16) {
+        $chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*';
+        $password = '';
+        $max = strlen($chars) - 1;
+        
+        for ($i = 0; $i < $length; $i++) {
+            $password .= $chars[random_int(0, $max)];
+        }
+        
+        return $password;
+    }
+}
+
+// Run the application
+$app = new Comcater();
+$app->run($argv);

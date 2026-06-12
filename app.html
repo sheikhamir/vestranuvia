@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+
+    <!-- iOS PWA / Add to Home Screen -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="VestraNuvia">
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <!-- Theme -->
+    <meta name="theme-color" content="#1a1a2e">
+    <meta name="msapplication-navbutton-color" content="#1a1a2e">
+
+    <!-- Icons -->
+    <link rel="apple-touch-icon" href="/public/img/vn-symbol.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="/public/img/vn-symbol.png">
+    <link rel="apple-touch-icon" sizes="512x512" href="/public/img/vn-full-logo.png">
+    <link rel="icon" type="image/png" href="/public/img/vn-symbol.png">
+
+    <!-- Splash Screens (iOS) -->
+    <meta name="apple-mobile-web-app-title" content="VestraNuvia">
+
+    <!-- Manifest -->
+    <link rel="manifest" href="/manifest.json">
+
+    <title>VestraNuvia</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            /* Match bottom tab bar color so any gap blends seamlessly */
+            background: #1a2332;
+            overscroll-behavior: none;
+        }
+
+        /* Full-screen iframe */
+        #app-frame {
+            display: block;
+            width: 100vw;
+            height: 100%;
+            height: 100dvh;
+            border: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+
+        /* Loading splash screen */
+        #splash {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100dvh;
+            height: 100%;
+            background: #1a1a2e;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.4s ease-out;
+        }
+
+        #splash.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #splash img {
+            width: 120px;
+            height: 120px;
+            margin-bottom: 24px;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        #splash .app-name {
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        #splash .loading-bar {
+            width: 200px;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin-top: 32px;
+            overflow: hidden;
+        }
+
+        #splash .loading-bar::after {
+            content: '';
+            display: block;
+            width: 50%;
+            height: 100%;
+            background: #4a90e2;
+            border-radius: 3px;
+            animation: loading 1.2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            50% {
+                transform: scale(1.05);
+                opacity: 0.8;
+            }
+        }
+
+        @keyframes loading {
+            0% {
+                transform: translateX(-100%);
+            }
+
+            100% {
+                transform: translateX(300%);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Splash screen shown while iframe loads -->
+    <div id="splash">
+        <img src="/public/img/vn-symbol.png" alt="VestraNuvia">
+        <div class="app-name">VestraNuvia</div>
+        <div class="loading-bar"></div>
+    </div>
+
+    <!-- Main app iframe -->
+    <iframe id="app-frame" src="/" allow="fullscreen; notifications; geolocation"></iframe>
+
+    <script>
+        // Lock height to actual viewport — prevents iOS bottom bar shrink
+        function setAppHeight() {
+            var vh = window.innerHeight;
+            document.documentElement.style.height = vh + 'px';
+            document.body.style.height = vh + 'px';
+            document.getElementById('app-frame').style.height = vh + 'px';
+            var splash = document.getElementById('splash');
+            if (splash) splash.style.height = vh + 'px';
+        }
+        setAppHeight();
+        window.addEventListener('resize', setAppHeight);
+        // Also handle orientation change
+        window.addEventListener('orientationchange', function () {
+            setTimeout(setAppHeight, 100);
+        });
+
+        // Prevent any scrolling on the wrapper page itself
+        document.addEventListener('touchmove', function (e) {
+            if (e.target === document.body || e.target === document.documentElement) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        // Hide splash once iframe loads
+        const iframe = document.getElementById('app-frame');
+        const splash = document.getElementById('splash');
+
+        iframe.addEventListener('load', function () {
+            setTimeout(function () {
+                splash.classList.add('hidden');
+                setTimeout(function () {
+                    splash.style.display = 'none';
+                }, 400);
+            }, 300);
+        });
+
+        // Fallback: hide splash after 5 seconds even if load event doesn't fire
+        setTimeout(function () {
+            if (!splash.classList.contains('hidden')) {
+                splash.classList.add('hidden');
+                setTimeout(function () {
+                    splash.style.display = 'none';
+                }, 400);
+            }
+        }, 5000);
+
+        // Register service worker for PWA
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw-app.js').catch(function () {
+                // Service worker registration failed, app still works
+            });
+        }
+    </script>
+</body>
+
+</html>

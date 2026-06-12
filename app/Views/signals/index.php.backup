@@ -1,0 +1,294 @@
+@extends('layouts.main')
+
+@section('title')
+Volume Spike Monitor
+@endsection
+
+@section('styles')
+<link rel="stylesheet" href="/css/palette.css">
+<link rel="stylesheet" href="/css/design-system.css">
+<link rel="stylesheet" href="/css/volume-spikes.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+@endsection
+
+@section('content')
+<div class="signals-dashboard">
+    
+    <!-- Hero Section with Logo and Stats -->
+    <div style="padding: var(--space-10) 0;">
+        <div class="container">
+            <div class="dashboard-hero" style="display: block;">
+                <!-- Stats Cards in one row -->
+                <div class="dashboard-stats-grid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-4);">
+                    <div class="stat-card">
+                        <div class="stat-label">
+                            <span style="font-size: 16px;">🏆</span>
+                            Spikes
+                        </div>
+                        <div class="stat-value" style="color: var(--color-primary);"><?php echo number_format($stats['lifetime_total_spikes'] ?? 0); ?></div>
+                        <div style="font-size: 11px; color: var(--color-text-secondary); margin-top: var(--space-1);">
+                            All-time total
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-label">
+                            <span style="font-size: 16px;">🔢</span>
+                            Pairs
+                        </div>
+                        <div class="stat-value" style="color: var(--color-primary);">
+                            <?php echo number_format($stats['lifetime_unique_pairs'] ?? 0); ?>
+                        </div>
+                        <div style="font-size: 11px; color: var(--color-text-secondary); margin-top: var(--space-1);">
+                            Total distinct pairs
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-label">
+                            <span style="font-size: 16px;">📊</span>
+                            24h Spikes
+                        </div>
+                        <div class="stat-value"><?php echo $stats['total_spikes'] ?? 0; ?></div>
+                        <div style="font-size: 11px; color: var(--color-text-secondary); margin-top: var(--space-1);">
+                            Recent detections
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-label">
+                            <span style="font-size: 16px;">📈</span>
+                            24h Pairs
+                        </div>
+                        <div class="stat-value">
+                            <?php echo $stats['unique_pairs'] ?? 0; ?>
+                        </div>
+                        <div style="font-size: 11px; color: var(--color-text-secondary); margin-top: var(--space-1);">
+                            Recent distinct pairs
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-label">
+                            <span style="font-size: 16px;">🟢</span>
+                            Active
+                        </div>
+                        <div class="stat-value" style="color: var(--emerald-growth);">
+                            <?php echo $stats['active_spikes'] ?? 0; ?>
+                        </div>
+                        <div style="font-size: 11px; color: var(--emerald-growth); margin-top: var(--space-1);">
+                            Live tracking
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-label">
+                            <span style="font-size: 16px;">⚠️</span>
+                            Extreme
+                        </div>
+                        <div class="stat-value" style="color: #EF4444;">
+                            <?php echo $stats['extreme_spikes'] ?? 0; ?>
+                        </div>
+                        <div style="font-size: 11px; color: #EF4444; margin-top: var(--space-1);">
+                            High severity (24h)
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-label">
+                            <span style="font-size: 16px;">🎯</span>
+                            Avg Spike Ratio
+                        </div>
+                        <div class="stat-value">
+                            <?php echo number_format($stats['avg_spike_ratio'] ?? 0, 1); ?>x
+                        </div>
+                        <div style="font-size: 11px; color: var(--color-text-secondary); margin-top: var(--space-1);">
+                            Volume multiplier (24h)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Table -->
+    <div style="padding: 0 0 var(--space-8);">
+        <div class="container">
+            <!-- Auto Refresh Control -->
+            <div style="margin-bottom: 20px; text-align: right;">
+                <label class="auto-refresh-toggle">
+                    <span>Auto Refresh (30s)</span>
+                    <input type="checkbox" id="autoRefreshToggle" checked>
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            
+            <div class="table-container">                
+                <table id="spikesTable" class="display" style="width:100%">
+                    <thead>
+                        <tr>
+                            <th>Pair</th>
+                            <th>Exchange</th>
+                            <th>Timeframe</th>
+                            <th>Spike Ratio</th>
+                            <th>Price (USDT)</th>
+                            <th>24h Δ</th>
+                            <th>Detected</th>
+                            <th>Momentum</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (!empty($spikes)): ?>
+                            <?php foreach ($spikes as $spike): ?>
+                                <tr>
+                                    <td>
+                                        <span class="pair-link" style="cursor: default; font-weight: 600;">
+                                            <?php echo htmlspecialchars($spike['pair']); ?>
+                                        </span>
+                                    </td>
+                                    <td><?php echo htmlspecialchars($spike['exchange']); ?></td>
+                                    <td><span class="candle-badge"><?php echo htmlspecialchars($spike['candle_size']); ?></span></td>
+                                    <td><span class="spike-ratio"><?php echo number_format($spike['actual_spike_ratio'], 1); ?>x</span></td>
+                                    <td style="font-family: var(--font-heading); font-weight: 600;"><?php echo number_format($spike['current_price'], 4); ?></td>
+                                    <td style="color: <?php echo $spike['price_change_24h'] >= 0 ? 'var(--emerald-growth)' : '#EF4444'; ?>; font-weight: 600;">
+                                        <?php echo $spike['price_change_24h'] >= 0 ? '+' : ''; ?><?php echo number_format($spike['price_change_24h'], 2); ?>%
+                                    </td>
+                                    <td class="time-cell" style="font-size: var(--text-sm);" data-utc="<?php echo $spike['created_at']; ?>" data-order="<?php echo strtotime($spike['created_at']); ?>">
+                                        <div style="line-height: 1.4;">
+                                            <div style="color: var(--color-text-primary); font-weight: 600;"><?php $dt = new DateTime($spike['created_at'], new DateTimeZone('UTC')); echo $dt->format('M j, g:i A'); ?> UTC</div>
+                                            <div class="local-time" style="color: var(--color-text-secondary); font-size: 10px; margin-top: 2px;">Loading...</div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <?php if ($spike['initial_momentum']): ?>
+                                            <?php 
+                                            $momentum = strtolower(trim($spike['initial_momentum']));
+                                            $isBullish = in_array($momentum, ['up', 'bullish', 'positive', 'buy', 'long', 'rising']);
+                                            $isBearish = in_array($momentum, ['down', 'bearish', 'negative', 'sell', 'short', 'falling']);
+                                            ?>
+                                            <?php if ($isBullish): ?>
+                                                <span style="font-size: 11px; font-weight: 700; color: var(--emerald-growth);">
+                                                    🟢 Bullish
+                                                </span>
+                                            <?php elseif ($isBearish): ?>
+                                                <span style="font-size: 11px; font-weight: 700; color: #EF4444;">
+                                                    🔴 Bearish
+                                                </span>
+                                            <?php else: ?>
+                                                <span style="font-size: 11px; font-weight: 600; color: #6B7280;">
+                                                    <?php echo htmlspecialchars($spike['initial_momentum']); ?>
+                                                </span>
+                                            <?php endif; ?>
+                                        <?php else: ?>
+                                            <span style="font-size: 11px; color: #9CA3AF;">-</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td style="white-space: nowrap;">
+                                        <a href="/dashboard/<?php echo urlencode($spike['pair']); ?>" class="action-btn">
+                                            📊 Details
+                                        </a>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@section('scripts')
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+<script>
+$(document).ready(function() {
+    // Convert UTC times to user's local timezone
+    function convertToLocalTime() {
+        $('.time-cell').each(function() {
+            const utcTime = $(this).data('utc');
+            if (utcTime) {
+                const date = new Date(utcTime + 'Z'); // Z ensures it's treated as UTC
+                const localTimeStr = date.toLocaleString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    hour12: true
+                });
+                const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                const tzAbbr = new Date().toLocaleTimeString('en-US', { timeZoneName: 'short' }).split(' ').pop();
+                $(this).find('.local-time').text(`${localTimeStr} ${tzAbbr}`);
+            }
+        });
+    }
+    
+    const table = $('#spikesTable').DataTable({
+        order: [[6, 'desc']], // Sort by detected_at descending
+        pageLength: 25,
+        lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]],
+        scrollX: false,
+        columnDefs: [
+            { width: "140px", targets: 0 },  // Pair
+            { width: "100px", targets: 1 },  // Exchange
+            { width: "80px", targets: 2 },   // Timeframe
+            { width: "90px", targets: 3 },   // Spike Ratio
+            { width: "120px", targets: 4 },  // Price
+            { width: "90px", targets: 5 },   // 24h Δ
+            { width: "180px", targets: 6 },  // Detected
+            { width: "100px", targets: 7 },  // Momentum
+            { width: "160px", targets: 8, orderable: false }  // Actions
+        ],
+        language: {
+            search: "Search:",
+            lengthMenu: "Show _MENU_",
+            info: "Showing _START_ to _END_ of _TOTAL_ spikes",
+            infoEmpty: "No spikes to show",
+            infoFiltered: "(filtered from _MAX_ total)",
+            zeroRecords: "No matching spikes found"
+        },
+        drawCallback: function() {
+            // Convert times whenever the table is redrawn (pagination, search, sort)
+            convertToLocalTime();
+        }
+    });
+    
+    // Convert times after initial DataTable load
+    convertToLocalTime();
+    
+    // Row selection functionality
+    $('#spikesTable tbody').on('click', 'tr', function() {
+        $(this).toggleClass('selected');
+    });
+    
+    // Auto-refresh functionality
+    let autoRefreshInterval = null;
+    const savedPref = localStorage.getItem('autoRefreshEnabled');
+    if (savedPref === 'false') {
+        $('#autoRefreshToggle').prop('checked', false);
+    }
+    
+    function startAutoRefresh() {
+        if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+        autoRefreshInterval = setInterval(() => location.reload(), 30000);
+    }
+    
+    function stopAutoRefresh() {
+        if (autoRefreshInterval) {
+            clearInterval(autoRefreshInterval);
+            autoRefreshInterval = null;
+        }
+    }
+    
+    if ($('#autoRefreshToggle').is(':checked')) startAutoRefresh();
+    
+    $('#autoRefreshToggle').on('change', function() {
+        const isChecked = $(this).is(':checked');
+        localStorage.setItem('autoRefreshEnabled', isChecked);
+        isChecked ? startAutoRefresh() : stopAutoRefresh();
+    });
+});
+</script>
+@endsection

@@ -1,0 +1,555 @@
+@extends('layouts.main')
+
+@section('title')
+<?php echo htmlspecialchars($signal['symbol']); ?> - Signal Details
+@endsection
+
+@section('styles')
+<link rel="stylesheet" href="/css/design-system.css">
+<link rel="stylesheet" href="/css/signals.css">
+<style>
+/* Signal Detail Page Specific Styles */
+.detail-hero {
+    background: linear-gradient(135deg, #0A1628 0%, #0F1A2C 50%, #1a2942 100%);
+    padding: var(--space-16) 0 var(--space-20);
+    color: var(--white);
+    position: relative;
+    overflow: hidden;
+}
+
+.detail-hero::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 40%;
+    height: 100%;
+    background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.08) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: rgba(255, 255, 255, 0.7);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    margin-bottom: var(--space-6);
+    transition: all var(--transition-fast);
+}
+
+.back-link:hover {
+    color: var(--white);
+    transform: translateX(-4px);
+}
+
+.detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: var(--space-8);
+}
+
+.detail-symbol {
+    font-size: 3.5rem;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    margin-bottom: var(--space-2);
+}
+
+.detail-exchange {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.6);
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+}
+
+.detail-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-8);
+    margin-top: var(--space-8);
+}
+
+.detail-metric {
+    text-align: center;
+}
+
+.detail-metric-label {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.5);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: var(--space-3);
+    font-weight: 600;
+}
+
+.detail-metric-value {
+    font-size: 2rem;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: -0.02em;
+}
+
+.detail-metric-value.positive {
+    color: var(--emerald-growth);
+}
+
+.detail-metric-value.negative {
+    color: #EF4444;
+}
+
+.detail-content {
+    padding: var(--space-12) 0;
+}
+
+.content-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: var(--space-8);
+}
+
+.detail-section {
+    background: var(--white);
+    border-radius: var(--radius-xl);
+    padding: var(--space-10);
+    box-shadow: 0 4px 20px rgba(15, 26, 44, 0.06);
+    border: 1px solid rgba(15, 26, 44, 0.05);
+}
+
+.detail-section-title {
+    font-size: var(--text-2xl);
+    font-weight: 700;
+    color: var(--navy-deep);
+    margin-bottom: var(--space-8);
+    letter-spacing: -0.02em;
+}
+
+.score-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-6);
+    margin-bottom: var(--space-8);
+}
+
+.score-item {
+    padding: var(--space-6);
+    background: linear-gradient(135deg, #FAFBFC 0%, #FFFFFF 100%);
+    border-radius: var(--radius-lg);
+    border: 1px solid rgba(15, 26, 44, 0.06);
+}
+
+.score-item-label {
+    font-size: 11px;
+    color: #6B7280;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: var(--space-3);
+    font-weight: 600;
+}
+
+.score-item-value {
+    font-size: 1.75rem;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    color: var(--navy-deep);
+    letter-spacing: -0.02em;
+}
+
+.alert-item {
+    padding: var(--space-5);
+    background: linear-gradient(135deg, #FAFBFC 0%, #FFFFFF 100%);
+    border-radius: var(--radius-lg);
+    border-left: 4px solid;
+    margin-bottom: var(--space-4);
+}
+
+.alert-item.success {
+    border-left-color: var(--emerald-growth);
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, #FFFFFF 100%);
+}
+
+.alert-item.warning {
+    border-left-color: #F59E0B;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.05) 0%, #FFFFFF 100%);
+}
+
+.alert-item.info {
+    border-left-color: #3B82F6;
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, #FFFFFF 100%);
+}
+
+.alert-item.critical {
+    border-left-color: #EF4444;
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.05) 0%, #FFFFFF 100%);
+}
+
+.alert-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-2);
+}
+
+.alert-type {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.alert-time {
+    font-size: 11px;
+    color: #9CA3AF;
+    font-weight: 500;
+}
+
+.alert-message {
+    font-size: var(--text-sm);
+    color: var(--navy-deep);
+    line-height: 1.6;
+}
+
+.status-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-full);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.status-indicator.active {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.1) 100%);
+    color: #059669;
+}
+
+.status-indicator.closed {
+    background: linear-gradient(135deg, rgba(107, 114, 128, 0.15) 0%, rgba(75, 85, 99, 0.1) 100%);
+    color: #4B5563;
+}
+
+.status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.trade-actions {
+    display: flex;
+    gap: var(--space-4);
+    padding-top: var(--space-6);
+    border-top: 1px solid rgba(15, 26, 44, 0.06);
+}
+
+.btn-action {
+    flex: 1;
+    padding: var(--space-4) var(--space-6);
+    border-radius: var(--radius-lg);
+    font-weight: 600;
+    font-size: var(--text-sm);
+    text-align: center;
+    transition: all var(--transition-base);
+    cursor: pointer;
+    letter-spacing: 0.01em;
+}
+
+.btn-action.primary {
+    background: linear-gradient(135deg, var(--emerald-growth) 0%, #059669 100%);
+    color: var(--white);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+}
+
+.btn-action.primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
+}
+
+.btn-action.secondary {
+    background: var(--white);
+    color: var(--navy-deep);
+    border: 2px solid rgba(15, 26, 44, 0.1);
+}
+
+.btn-action.secondary:hover {
+    border-color: var(--emerald-growth);
+    color: var(--emerald-growth);
+}
+</style>
+@endsection
+
+@section('content')
+<div class="signals-dashboard">
+    <!-- Hero Section with Signal Overview -->
+    <div class="detail-hero">
+        <div class="container">
+            <a href="/signals" class="back-link">
+                ← Back to Signals Dashboard
+            </a>
+            
+            <div class="detail-header">
+                <div>
+                    <div class="detail-symbol"><?php echo htmlspecialchars($signal['symbol']); ?></div>
+                    <div class="detail-exchange"><?php echo htmlspecialchars($signal['exchange']); ?></div>
+                </div>
+                
+                <div>
+                    <div class="signal-direction <?php echo strtolower($signal['direction']); ?>">
+                        <?php echo htmlspecialchars($signal['direction']); ?>
+                    </div>
+                    <div class="status-indicator <?php echo $signal['status'] === 'active' ? 'active' : 'closed'; ?>" style="margin-top: var(--space-3);">
+                        <span class="status-dot"></span>
+                        <?php echo htmlspecialchars($signal['status']); ?>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="detail-metrics">
+                <div class="detail-metric">
+                    <div class="detail-metric-label">Entry Price</div>
+                    <div class="detail-metric-value">
+                        $<?php echo number_format($signal['entry_price'], 4); ?>
+                    </div>
+                </div>
+                
+                <div class="detail-metric">
+                    <div class="detail-metric-label">Current Price</div>
+                    <div class="detail-metric-value">
+                        $<?php echo number_format($signal['current_price'], 4); ?>
+                    </div>
+                </div>
+                
+                <div class="detail-metric">
+                    <div class="detail-metric-label">Target Price</div>
+                    <div class="detail-metric-value">
+                        $<?php echo number_format($signal['take_profit'], 4); ?>
+                    </div>
+                </div>
+                
+                <div class="detail-metric">
+                    <div class="detail-metric-label">PnL</div>
+                    <div class="detail-metric-value <?php echo $signal['pnl_percent'] >= 0 ? 'positive' : 'negative'; ?>">
+                        <?php echo $signal['pnl_percent'] >= 0 ? '+' : ''; ?><?php echo number_format($signal['pnl_percent'], 2); ?>%
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="detail-content">
+        <div class="container">
+            <div class="content-grid">
+                <!-- Main Analysis Section -->
+                <div>
+                    <!-- Multi-Dimensional Scores -->
+                    <div class="detail-section">
+                        <h2 class="detail-section-title">Multi-Dimensional Analysis</h2>
+                        
+                        <?php if (!empty($analysisHistory)): ?>
+                            <?php $latestAnalysis = $analysisHistory[0]; ?>
+                            
+                            <div class="score-grid">
+                                <div class="score-item">
+                                    <div class="score-item-label">Volume Score</div>
+                                    <div class="score-item-value"><?php echo number_format($latestAnalysis['volume_score'], 1); ?>/10</div>
+                                    <div class="score-bar" style="margin-top: var(--space-3);">
+                                        <div class="score-fill" style="width: <?php echo ($latestAnalysis['volume_score'] / 10) * 100; ?>%;"></div>
+                                    </div>
+                                </div>
+                                
+                                <div class="score-item">
+                                    <div class="score-item-label">Price Action</div>
+                                    <div class="score-item-value"><?php echo number_format($latestAnalysis['price_action_score'], 1); ?>/10</div>
+                                    <div class="score-bar" style="margin-top: var(--space-3);">
+                                        <div class="score-fill" style="width: <?php echo ($latestAnalysis['price_action_score'] / 10) * 100; ?>%;"></div>
+                                    </div>
+                                </div>
+                                
+                                <div class="score-item">
+                                    <div class="score-item-label">Trend Strength</div>
+                                    <div class="score-item-value"><?php echo number_format($latestAnalysis['trend_score'], 1); ?>/10</div>
+                                    <div class="score-bar" style="margin-top: var(--space-3);">
+                                        <div class="score-fill" style="width: <?php echo ($latestAnalysis['trend_score'] / 10) * 100; ?>%;"></div>
+                                    </div>
+                                </div>
+                                
+                                <div class="score-item">
+                                    <div class="score-item-label">Order Flow</div>
+                                    <div class="score-item-value"><?php echo number_format($latestAnalysis['order_flow_score'], 1); ?>/10</div>
+                                    <div class="score-bar" style="margin-top: var(--space-3);">
+                                        <div class="score-fill" style="width: <?php echo ($latestAnalysis['order_flow_score'] / 10) * 100; ?>%;"></div>
+                                    </div>
+                                </div>
+                                
+                                <div class="score-item">
+                                    <div class="score-item-label">Liquidity</div>
+                                    <div class="score-item-value"><?php echo number_format($latestAnalysis['liquidity_score'], 1); ?>/10</div>
+                                    <div class="score-bar" style="margin-top: var(--space-3);">
+                                        <div class="score-fill" style="width: <?php echo ($latestAnalysis['liquidity_score'] / 10) * 100; ?>%;"></div>
+                                    </div>
+                                </div>
+                                
+                                <div class="score-item">
+                                    <div class="score-item-label">Overall Score</div>
+                                    <div class="score-item-value"><?php echo number_format($latestAnalysis['overall_score'], 1); ?>/10</div>
+                                    <div class="score-bar" style="margin-top: var(--space-3);">
+                                        <div class="score-fill" style="width: <?php echo ($latestAnalysis['overall_score'] / 10) * 100; ?>%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div style="margin-top: var(--space-6); padding: var(--space-5); background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(16, 185, 129, 0.02) 100%); border-radius: var(--radius-lg); border-left: 3px solid var(--emerald-growth);">
+                                <div style="font-size: 11px; color: #6B7280; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: var(--space-2); font-weight: 600;">Market Context</div>
+                                <div style="font-size: var(--text-sm); color: var(--navy-deep); line-height: 1.6;">
+                                    <?php echo htmlspecialchars($latestAnalysis['notes']); ?>
+                                </div>
+                                <div style="font-size: 11px; color: #9CA3AF; margin-top: var(--space-3);">
+                                    Updated: <?php echo date('M j, Y g:i A', strtotime($latestAnalysis['created_at'])); ?>
+                                </div>
+                            </div>
+                        <?php else: ?>
+                            <p style="color: #6B7280; text-align: center; padding: var(--space-8);">No analysis data available</p>
+                        <?php endif; ?>
+                    </div>
+                    
+                    <!-- Trade Actions -->
+                    <div class="detail-section" style="margin-top: var(--space-8);">
+                        <h2 class="detail-section-title">Risk Management</h2>
+                        
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-6); margin-bottom: var(--space-6);">
+                            <div>
+                                <div class="metric-label">Stop Loss</div>
+                                <div class="metric-value" style="color: #EF4444;">
+                                    $<?php echo number_format($signal['stop_loss'], 4); ?>
+                                </div>
+                                <div style="font-size: var(--text-xs); color: #9CA3AF; margin-top: var(--space-1);">
+                                    <?php 
+                                    $stopLossPercentage = (($signal['stop_loss'] - $signal['entry_price']) / $signal['entry_price']) * 100;
+                                    echo number_format(abs($stopLossPercentage), 2);
+                                    ?>% from entry
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <div class="metric-label">Risk/Reward</div>
+                                <div class="metric-value">
+                                    <?php echo number_format($signal['risk_reward_ratio'], 2); ?>:1
+                                </div>
+                                <div style="font-size: var(--text-xs); color: #9CA3AF; margin-top: var(--space-1);">
+                                    Favorable ratio
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <div class="metric-label">Position Size</div>
+                                <div class="metric-value">
+                                    2-3%
+                                </div>
+                                <div style="font-size: var(--text-xs); color: #9CA3AF; margin-top: var(--space-1);">
+                                    Of portfolio
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="trade-actions">
+                            <button class="btn-action primary">Execute Trade</button>
+                            <button class="btn-action secondary">Add to Watchlist</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Sidebar: Alerts -->
+                <div>
+                    <div class="detail-section">
+                        <h2 class="detail-section-title">Trajectory Alerts</h2>
+                        
+                        <?php if (!empty($alerts)): ?>
+                            <?php foreach ($alerts as $alert): ?>
+                                <div class="alert-item <?php echo strtolower($alert['severity']); ?>">
+                                    <div class="alert-header">
+                                        <span class="alert-type"><?php echo htmlspecialchars($alert['severity']); ?></span>
+                                        <span class="alert-time">
+                                            <?php 
+                                            $alertTime = strtotime($alert['created_at']);
+                                            $now = time();
+                                            $diff = $now - $alertTime;
+                                            if ($diff < 3600) {
+                                                echo floor($diff / 60) . 'm ago';
+                                            } elseif ($diff < 86400) {
+                                                echo floor($diff / 3600) . 'h ago';
+                                            } else {
+                                                echo floor($diff / 86400) . 'd ago';
+                                            }
+                                            ?>
+                                        </span>
+                                    </div>
+                                    <div class="alert-message">
+                                        <strong><?php echo htmlspecialchars($alert['alert_type']); ?>:</strong>
+                                        <?php echo htmlspecialchars($alert['message']); ?>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <p style="color: #6B7280; text-align: center; padding: var(--space-8); font-size: var(--text-sm);">
+                                No alerts for this signal
+                            </p>
+                        <?php endif; ?>
+                    </div>
+                    
+                    <!-- Signal Timeline -->
+                    <div class="detail-section" style="margin-top: var(--space-8);">
+                        <h2 class="detail-section-title">Timeline</h2>
+                        
+                        <div style="position: relative; padding-left: var(--space-6);">
+                            <div style="position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: linear-gradient(180deg, var(--emerald-growth) 0%, rgba(16, 185, 129, 0.2) 100%);"></div>
+                            
+                            <div style="margin-bottom: var(--space-6); position: relative;">
+                                <div style="position: absolute; left: -31px; top: 4px; width: 10px; height: 10px; background: var(--emerald-growth); border-radius: 50%; border: 2px solid var(--white); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);"></div>
+                                <div style="font-size: 11px; color: #9CA3AF; margin-bottom: var(--space-1);">
+                                    <?php echo date('M j, Y g:i A', strtotime($signal['created_at'])); ?>
+                                </div>
+                                <div style="font-size: var(--text-sm); color: var(--navy-deep); font-weight: 600;">
+                                    Signal Created
+                                </div>
+                                <div style="font-size: var(--text-xs); color: #6B7280; margin-top: var(--space-1);">
+                                    Entry: $<?php echo number_format($signal['entry_price'], 4); ?>
+                                </div>
+                            </div>
+                            
+                            <?php if ($signal['status'] === 'closed'): ?>
+                            <div style="margin-bottom: var(--space-6); position: relative;">
+                                <div style="position: absolute; left: -31px; top: 4px; width: 10px; height: 10px; background: #6B7280; border-radius: 50%; border: 2px solid var(--white);"></div>
+                                <div style="font-size: 11px; color: #9CA3AF; margin-bottom: var(--space-1);">
+                                    <?php echo date('M j, Y g:i A', strtotime($signal['updated_at'])); ?>
+                                </div>
+                                <div style="font-size: var(--text-sm); color: var(--navy-deep); font-weight: 600;">
+                                    Signal Closed
+                                </div>
+                                <div style="font-size: var(--text-xs); color: #6B7280; margin-top: var(--space-1);">
+                                    Exit: $<?php echo number_format($signal['current_price'], 4); ?>
+                                </div>
+                            </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
